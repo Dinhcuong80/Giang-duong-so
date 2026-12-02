@@ -78,6 +78,15 @@ end $$;
 drop trigger if exists courses_guard_trg on public.courses;
 create trigger courses_guard_trg before insert or update on public.courses for each row execute function public.courses_guard();
 
+-- người tạo học phần tự động là thành viên của học phần đó
+create or replace function public.courses_creator_member() returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  insert into public.course_members(course_id,user_id) values(new.id,auth.uid()) on conflict do nothing;
+  return new;
+end $$;
+drop trigger if exists courses_creator_member_trg on public.courses;
+create trigger courses_creator_member_trg after insert on public.courses for each row execute function public.courses_creator_member();
+
 -- chính sách truy cập
 drop policy if exists p_sel on public.profiles; drop policy if exists p_upd on public.profiles;
 create policy p_sel on public.profiles for select to authenticated using (id=auth.uid() or public.my_role() in ('admin','truongbm'));
@@ -85,10 +94,10 @@ create policy p_upd on public.profiles for update to authenticated using (public
 
 drop policy if exists c_sel on public.courses; drop policy if exists c_ins on public.courses;
 drop policy if exists c_upd on public.courses; drop policy if exists c_del on public.courses;
-create policy c_sel on public.courses for select to authenticated using (public.my_role() in ('admin','truongbm') or public.is_member(id));
-create policy c_ins on public.courses for insert to authenticated with check (public.my_role()='admin');
+create policy c_sel on public.courses for select to authenticated using (public.my_role() in ('admin','truongbm') or public.is_member(id) or (created_by=auth.uid() and public.my_role() is not null));
+create policy c_ins on public.courses for insert to authenticated with check (public.my_role() is not null);
 create policy c_upd on public.courses for update to authenticated using (public.my_role() in ('admin','truongbm') or public.is_member(id));
-create policy c_del on public.courses for delete to authenticated using (public.my_role()='admin');
+create policy c_del on public.courses for delete to authenticated using (public.my_role()='admin' or (created_by=auth.uid() and status='Đang biên soạn' and public.my_role() is not null));
 
 drop policy if exists m_sel on public.course_members; drop policy if exists m_all on public.course_members;
 create policy m_sel on public.course_members for select to authenticated using (public.my_role() in ('admin','truongbm') or user_id=auth.uid());

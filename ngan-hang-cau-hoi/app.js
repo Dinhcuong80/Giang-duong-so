@@ -132,7 +132,7 @@ function vQs(c){
   const h=['<h2>Câu hỏi ('+c.questions.filter(q=>q.st!=='Loại').length+')</h2><div class="two"><div>'];
   h.push('<div class="bar">'+sel('f.dang',[['','Mọi dạng']].concat(Object.keys(TYPES).map(t=>[t,TYPES[t]])),ui.f.dang)+sel('f.clo',[['','Mọi CLO']].concat(c.clos.map(o=>o.id)),ui.f.clo)+'</div><div class="bar">'+sel('f.st',[['','Mọi trạng thái']].concat(STATUS),ui.f.st)+'<input data-a="f.q" placeholder="Tìm trong câu hỏi…" value="'+esc(ui.f.q)+'"></div>');
   h.push('<div class="bar">'+Object.keys(TYPES).filter(t=>c.hinhThuc.includes(t)||t==='TL'||t==='TN').map(t=>'<button class="btn s p" data-c="addQ" data-t="'+t+'">+ '+TYPES[t]+'</button>').join('')+'</div><div class="qlist">');
-  list.forEach(q=>h.push('<div class="q" data-c="openQ" data-id="'+q.id+'" '+(ui.qid===q.id?'style="border-color:#2f4590;background:#f4f7ff"':'')+'><div class="h"><b class="mono">'+esc(q.ma)+'</b><span class="tag '+stTag(q.st)+'">'+q.st+'</span><span class="small">'+q.clo+' · '+q.muc+' · '+fmt(q.diem)+'đ</span></div><div class="t">'+esc(q.cauHoi||'(chưa có nội dung)')+'</div></div>'));
+  list.forEach(q=>h.push('<div class="q" data-c="openQ" data-id="'+q.id+'" '+(ui.qid===q.id?'style="border-color:#2f4590;background:#f4f7ff"':'')+'><div class="h"><b class="mono">'+esc(q.ma)+'</b><span class="tag '+stTag(q.st)+'">'+q.st+'</span>'+(q.ai?'<span class="tag t-gray">AI</span>':'')+'<span class="small">'+q.clo+' · '+q.muc+' · '+fmt(q.diem)+'đ</span></div><div class="t">'+esc(q.cauHoi||'(chưa có nội dung)')+'</div></div>'));
   if(!list.length)h.push('<div class="empty">Chưa có câu hỏi phù hợp.</div>');
   h.push('</div></div><div>'+qEditor(c)+'</div></div>');
   return h.join('');
