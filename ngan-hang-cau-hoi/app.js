@@ -16,6 +16,7 @@ const STATUS=['Nháp','Đạt','Cần sửa','Loại'];
 const KHO=['Dễ','Trung bình','Khó'];
 const HIGH=['phân tích','so sánh','đánh giá','lựa chọn','xây dựng','thiết kế','lập kế hoạch','đề xuất','vận dụng','tính','giải quyết','phê phán'];
 
+let OPTS=(()=>{const d={size:26,header:true,answers:true};try{return Object.assign(d,JSON.parse(localStorage.getItem('nhch_opts')))}catch(e){return d}})();
 let db=load(); let ui={tab:'info',qid:null,f:{dang:'',clo:'',st:'',q:''},exam:null};
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.courses))return d}catch(e){}return{courses:[],sel:null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Không lưu được dữ liệu vào trình duyệt: '+e.message)}}
@@ -84,6 +85,8 @@ const TABS=[['info','1. Học phần & CLO'],['matrix','2. Ma trận NHCH-03'],[
 function renderTabs(){$('#tabs').innerHTML=TABS.map(t=>'<button class="tab '+(ui.tab===t[0]?'on':'')+'" data-c="tab" data-id="'+t[0]+'">'+t[1]+'</button>').join('')}
 function renderBody(){
   const c=course();
+  const X=window.EXTRA_VIEWS||{};
+  if(X[ui.tab]&&(c||!X[ui.tab].needCourse)){$('#body').innerHTML=X[ui.tab](c);return}
   if(!c){$('#body').innerHTML='<div class="empty"><h2>Chào thầy cô</h2><p>Công cụ giúp xây dựng ngân hàng câu hỏi thi theo Quy định NHCH 2026: lập ma trận, soạn câu hỏi, tự kiểm tra độ bao phủ, xuất file Word và tổ hợp đề.</p><p><button class="btn p" data-c="addCourse">+ Thêm học phần đầu tiên</button> <button class="btn" data-c="demo">Xem học phần mẫu</button></p></div>';return}
   const f={info:vInfo,matrix:vMatrix,qs:vQs,check:vCheck,exam:vExam,out:vOut}[ui.tab];
   $('#body').innerHTML=f(c);
@@ -222,7 +225,7 @@ function vExam(c){
   return h.join('');
 }
 function vOut(c){
-  return '<h2>Xuất file Word</h2><div class="note">File theo đúng trình bày quy định: A4, Times New Roman 13, căn đều, lề trên/dưới 2 cm, trái 3 cm, phải 2 cm; số trang dạng 1/3; chữ “Hết” ở cuối. Tên file: [Tên học phần]_[Mã HP]_[Phiên bản]_[năm].</div><div class="chk" style="margin:8px 0"><label><input type="checkbox" data-a="out.dat" '+(ui.onlyOk?'checked':'')+'> Chỉ xuất câu đã “Đạt”</label></div><div class="bar"><button class="btn p" data-c="dlBank">Ngân hàng câu hỏi + đáp án</button><button class="btn" data-c="dlMatrix">Ma trận NHCH-03</button></div><div class="small">Đề tổ hợp ngẫu nhiên được tải ở tab 5. Mỗi file đều ghi dấu “TÀI LIỆU TỐI MẬT” ở đầu trang.</div>';
+  return '<h2>Xuất file Word</h2><div class="note">File theo đúng trình bày quy định: A4, Times New Roman 13, căn đều, lề trên/dưới 2 cm, trái 3 cm, phải 2 cm; số trang dạng 1/3; chữ “Hết” ở cuối. Tên file: [Tên học phần]_[Mã HP]_[Phiên bản]_[năm].</div><h3 class="s">Tùy chọn xuất file</h3><div class="row">'+field('Cỡ chữ',sel('o.size',[[26,'13 pt (theo quy định)'],[28,'14 pt']],OPTS.size))+'</div><div class="chk" style="margin:8px 0"><label><input type="checkbox" data-a="out.dat" '+(ui.onlyOk?'checked':'')+'> Chỉ xuất câu đã “Đạt”</label><label><input type="checkbox" data-a="o.answers" '+(OPTS.answers?'checked':'')+'> Kèm đáp án/thang điểm trong ngân hàng câu hỏi</label><label><input type="checkbox" data-a="o.header" '+(OPTS.header?'checked':'')+'> Ghi “TÀI LIỆU TỐI MẬT” ở đầu trang</label></div><div class="bar"><button class="btn p" data-c="dlBank">Ngân hàng câu hỏi + đáp án</button><button class="btn" data-c="dlMatrix">Ma trận NHCH-03</button></div><div class="small">Đề tổ hợp ngẫu nhiên được tải ở tab 5. Mỗi file đều ghi dấu “TÀI LIỆU TỐI MẬT” ở đầu trang.</div>';
 }
 /* ---------- sự kiện ---------- */
 const clicks={
@@ -255,6 +258,7 @@ const clicks={
  backup(){const b=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});dl(b,'NHCH_sao-luu_'+new Date().toISOString().slice(0,10)+'.json')},
  demo(){const c=demoCourse();db.courses.push(c);db.sel=c.id;ui.tab='check';save();render()}
 };
+const saveOpts=()=>{try{localStorage.setItem('nhch_opts',JSON.stringify(OPTS))}catch(e){}};
 const curQ=()=>course().questions.find(q=>q.id===ui.qid);
 const acts={
  'c.ten':(c,el)=>c.ten=el.value.trim(),'c.ma':(c,el)=>c.ma=el.value.trim(),'c.tc':(c,el)=>c.tc=+el.value,'c.nganh':(c,el)=>c.nganh=el.value,'c.khoaHoc':(c,el)=>c.khoaHoc=el.value,'c.namHoc':(c,el)=>c.namHoc=el.value,'c.hocKy':(c,el)=>c.hocKy=el.value,'c.giangVien':(c,el)=>c.giangVien=el.value,'c.phienBan':(c,el)=>c.phienBan=el.value,'c.nam':(c,el)=>c.nam=el.value,'c.thoiGian':(c,el)=>c.thoiGian=+el.value||60,
@@ -270,6 +274,7 @@ const acts={
  'q.st':(c,el)=>{const q=curQ();if(el.value==='Đạt'){const r=checkQ(c,q);if(r.e.length||!r.tcOk){alert('Chưa thể chọn “Đạt”: '+(r.e.length?r.e[0]:'cần đánh dấu đủ 8 tiêu chí TC1–TC8.'));return}}q.st=el.value},
  'de.diem':(c,el)=>c.de.tl[+el.dataset.i].diem=num(el.value),'de.tnSo':(c,el)=>c.de.tnSo=parseInt(el.value)||40,'de.tnDiem':(c,el)=>c.de.tnDiem=num(el.value),'de.chiDat':(c,el)=>c.de.chiDat=el.checked,
  'out.dat':(c,el)=>ui.onlyOk=el.checked,
+ 'o.size':(c,el)=>{OPTS.size=+el.value;saveOpts()},'o.answers':(c,el)=>{OPTS.answers=el.checked;saveOpts()},'o.header':(c,el)=>{OPTS.header=el.checked;saveOpts()},
  'restore':(c,el)=>{const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.courses))throw new Error('Không đúng định dạng');d.courses.forEach(x=>{const i=db.courses.findIndex(y=>y.id===x.id);if(i>=0){if(confirm('Học phần “'+x.ten+'” đã có. Ghi đè bằng bản trong file?'))db.courses[i]=x}else db.courses.push(x)});db.sel=db.sel||(db.courses[0]&&db.courses[0].id);save();render()}catch(e){alert('Không đọc được file sao lưu: '+e.message)}};r.readAsText(f)}
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-c]');if(!el||!clicks[el.dataset.c])return;clicks[el.dataset.c](el)});
@@ -280,11 +285,11 @@ document.addEventListener('change',e=>{const el=e.target,a=el.dataset.a;if(!a||!
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function fileName(c,suffix){return ((c.ten||'Hoc phan')+'_'+(c.ma||'MaHP')+'_'+(c.phienBan||'V1')+'_'+(c.nam||new Date().getFullYear())+(suffix||'')+'.docx').replace(/[\\/:*?"<>|]/g,'-')}
 const W=()=>docx;
-const P=(t,o)=>{o=o||{};const D=W();const runs=Array.isArray(t)?t:[{text:t,bold:o.bold,italics:o.italics}];return new D.Paragraph({alignment:o.align||D.AlignmentType.JUSTIFIED,spacing:{after:o.after==null?80:o.after,before:o.before||0},keepNext:o.keepNext,pageBreakBefore:o.pb,children:runs.map(r=>new D.TextRun({text:r.text,bold:r.bold,italics:r.italics,size:o.size||26,font:'Times New Roman'}))})};
+const P=(t,o)=>{o=o||{};const D=W();const runs=Array.isArray(t)?t:[{text:t,bold:o.bold,italics:o.italics}];return new D.Paragraph({alignment:o.align||D.AlignmentType.JUSTIFIED,spacing:{after:o.after==null?80:o.after,before:o.before||0},keepNext:o.keepNext,pageBreakBefore:o.pb,children:runs.map(r=>new D.TextRun({text:r.text,bold:r.bold,italics:r.italics,size:o.size||OPTS.size,font:'Times New Roman'}))})};
 const lines=(t,o)=>String(t==null?'':t).split('\n').map(x=>P(x,o));
 function cell(content,w,o){const D=W();o=o||{};return new D.TableCell({width:{size:w,type:D.WidthType.DXA},shading:o.fill?{type:D.ShadingType.CLEAR,fill:o.fill,color:'auto'}:undefined,margins:{top:50,bottom:50,left:90,right:90},columnSpan:o.span,children:Array.isArray(content)?content:lines(content,{bold:o.bold,align:o.align,after:40})})}
 function table(widths,rows){const D=W();return new D.Table({width:{size:widths.reduce((a,b)=>a+b,0),type:D.WidthType.DXA},columnWidths:widths,rows:rows.map(r=>new D.TableRow({cantSplit:true,children:r}))})}
-function docOf(children){const D=W();return new D.Document({styles:{default:{document:{run:{font:'Times New Roman',size:26}}}},sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1134,bottom:1134,left:1701,right:1134}}},headers:{default:new D.Header({children:[new D.Paragraph({alignment:D.AlignmentType.RIGHT,children:[new D.TextRun({text:'TÀI LIỆU TỐI MẬT',bold:true,size:20,font:'Times New Roman'})]})]})},footers:{default:new D.Footer({children:[new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[new D.TextRun({children:[D.PageNumber.CURRENT,'/',D.PageNumber.TOTAL_PAGES],size:22,font:'Times New Roman'})]})]})},children}]})}
+function docOf(children){const D=W();return new D.Document({styles:{default:{document:{run:{font:'Times New Roman',size:OPTS.size}}}},sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1134,bottom:1134,left:1701,right:1134}}},headers:OPTS.header?{default:new D.Header({children:[new D.Paragraph({alignment:D.AlignmentType.RIGHT,children:[new D.TextRun({text:'TÀI LIỆU TỐI MẬT',bold:true,size:20,font:'Times New Roman'})]})]})}:undefined,footers:{default:new D.Footer({children:[new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[new D.TextRun({children:[D.PageNumber.CURRENT,'/',D.PageNumber.TOTAL_PAGES],size:22,font:'Times New Roman'})]})]})},children}]})}
 async function save2(doc,name){const b=await docx.Packer.toBlob(doc);dl(b,name)}
 const WW=9071;
 function infoTable(c){const rows=[['Tên học phần',c.ten],['Mã học phần',c.ma],['Số tín chỉ',c.tc],['Ngành / CTĐT',c.nganh],['Khóa',c.khoaHoc],['Năm học – học kỳ',[c.namHoc,c.hocKy&&('học kỳ '+c.hocKy)].filter(Boolean).join(', ')],['Hình thức thi',c.hinhThuc.map(t=>TYPES[t]).join(', ')],['Phiên bản',c.phienBan],['Giảng viên biên soạn',c.giangVien]];return table([2800,WW-2800],rows.map(r=>[cell(r[0],2800,{bold:true,fill:'F1F4FB'}),cell(String(r[1]||''),WW-2800)]))}
@@ -300,7 +305,8 @@ async function dlBank(c){
     const L=2400,R=WW-L;const rows=[];const add=(a,b)=>rows.push([cell(a,L,{bold:true,fill:'F1F4FB'}),typeof b==='string'?cell(b,R):cell(b,R)]);
     add('Mã câu',q.ma);add('Dạng câu',TYPES[q.dang]);add('CLO (chính / phụ)',q.clo+(q.cloPhu?' / '+q.cloPhu:''));add('Nội dung/chủ đề',q.noiDung);add('Thang đo/mức độ',q.muc);add('Mức khó dự kiến',q.kho);add('Điểm',fmt(q.diem));
     const qc=lines(q.cauHoi,{after:40});if(q.dang==='TN')q.pa.forEach((p,k)=>qc.push(P('ABCD'[k]+'. '+p,{after:20})));add('Câu hỏi / yêu cầu',qc);
-    if(q.dang==='TN')add('Đáp án đúng','ABCD'[q.dung]);
+    if(!OPTS.answers){}
+    else if(q.dang==='TN')add('Đáp án đúng','ABCD'[q.dung]);
     else{const k=q.key.filter(x=>x.y.trim());add('Đáp án / thang điểm',k.map((x,j)=>P((j+1)+'. '+x.y+' ('+fmt(x.d)+' điểm)',{after:40})));if(q.ghiChu)add('Điều kiện, thiết bị, an toàn',q.ghiChu)}
     add('Căn cứ / tài liệu',q.canCu||'');add('Trạng thái thẩm định',q.st);
     ch.push(P('Câu '+(i+1),{bold:true,before:200,keepNext:true}));ch.push(table([L,R],rows));
@@ -342,4 +348,3 @@ function demoCourse(){
   mk('CLO3','Chương 3','B4',3,4,'Phân tích một tình huống và đề xuất cách vận dụng nguyên tắc phù hợp (câu mẫu số 3).');
   return c;
 }
-render();
