@@ -22,6 +22,9 @@ Làm một lần, khoảng 10 phút. Không cấu hình thì công cụ vẫn ch
 
 Quy trình trạng thái: Đang biên soạn → Chờ thẩm định → (Cần chỉnh sửa ↔) Đã thẩm định → Đã nghiệm thu (khóa).
 
+## Giữ cho Supabase không bị tạm dừng
+Repo có sẵn lịch tự động `.github/workflows/supabase-keepalive.yml` (chạy mỗi ngày). Trong GitHub repo: **Settings → Secrets and variables → Actions → New repository secret**, tạo 2 secret `SUPABASE_URL` (Project URL) và `SUPABASE_ANON_KEY` (anon public key). Vào tab **Actions** bấm *Run workflow* để thử, phải báo HTTP 200.
+
 ## Lưu ý
-- Gói miễn phí của Supabase tạm dừng dự án sau 1 tuần không có ai truy cập; vào trang quản trị Supabase bấm *Restore* là chạy lại. Nên sao lưu `.json` định kỳ.
+- Nên sao lưu `.json` định kỳ.
 - Dữ liệu NHCH là tài liệu “Tối mật”: chỉ phân công đúng người; không đưa nội dung câu hỏi vào repo GitHub.
